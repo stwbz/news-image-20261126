@@ -885,7 +885,7 @@ def draw_hero(dr, hero, x, y, w, h):
         ty += 11
     ty += 3
     f_src = F_sans(9)
-    dr.text((x, ty), hero["source"], font=f_src, fill=GREY, stroke_width=1)
+    dr.text((x, ty), hero["source"], font=f_src, fill=GREY)
     return ty + 10
 
 
@@ -940,8 +940,7 @@ def draw_grid_card(dr, card, x, y, w, h):
         ty += 10
     # source at a full 9pt (was 7pt: too small to read as words)
     f_src = F_sans(9)
-    dr.text((x, y + h - 9), card["source"], font=f_src, fill=GREY,
-            stroke_width=1)
+    dr.text((x, y + h - 9), card["source"], font=f_src, fill=GREY)
 
 
 def section_grid(dr, y):
