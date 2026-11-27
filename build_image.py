@@ -171,7 +171,7 @@ HEROES = [
         "body": ("A powerful nor'easter slammed the US East Coast on Thanksgiving Day, "
                  "knocking out power for more than 650,000 customers, cancelling 400+ "
                  "flights and delaying 2,000+, with gusts to 70 mph and flooding from "
-                 "Virginia to New York. New Jersey declared a state of emergency."),
+                 "Virginia to New York. A state of emergency was declared in New Jersey."),
         "source": "REUTERS, WSJ",
     },
     {
@@ -201,8 +201,8 @@ GRID = [
         "n": 4, "region": "NORTH AMERICA", "place": "WASHINGTON",
         "badge": "CONFIRMED",
         "headline": "Trump calls GDP \u201cfake\u201d, demands probe",
-        "deck": ("Trump demanded a probe after the BEA revised Q3 growth to 4.3% "
-                 "from 3.4%."),
+        "deck": ("The BEA revised Q3 growth to 4.3% from 3.4%; Trump demanded "
+                 "a probe."),
         "source": "REUTERS",
     },
     {
@@ -446,6 +446,11 @@ def scene_storm(dr, x, y, w, h):
         rx = x + 8 + (i * 37) % (w - 16)
         ry = y + 30 + (i * 23) % (h - 44)
         dr.line([(rx, ry), (rx - 4, ry + 10)], fill=(150, 170, 200), width=1)
+    # lightning bolt in the gap between the first two houses: the one
+    # unmistakable storm mark (the rain alone read as plain drizzle)
+    dr.line([(x + 70, y + 2), (x + 62, y + 16), (x + 69, y + 16),
+             (x + 60, y + 32), (x + 67, y + 32), (x + 61, y + 44)],
+            fill=(250, 210, 90), width=3)
     # ground + houses
     gy = y + h - 26
     dr.rectangle([x, gy, x + w, y + h], fill=(52, 58, 52))
@@ -495,9 +500,11 @@ def scene_tanker(dr, x, y, w, h):
                    fill=(240, 140, 40))
         dr.polygon([(fx - 4, ty), (fx, ty - fh // 2), (fx + 4, ty)],
                    fill=(250, 210, 90))
-    # smoke
-    for sx, sy2, sr in [(x + 96, ty - 18, 7), (x + 112, ty - 22, 8),
-                        (x + 128, ty - 16, 6)]:
+    # smoke (kept inside the illustration: the old ty-16..ty-22 centres
+    # put the puffs 8px above the box top, where they struck through the
+    # badge legend line that now sits above the heroes)
+    for sx, sy2, sr in [(x + 96, ty - 8, 7), (x + 112, ty - 12, 8),
+                        (x + 128, ty - 6, 6)]:
         dr.ellipse([sx - sr, sy2 - sr, sx + sr, sy2 + sr],
                    fill=(70, 66, 60))
     # sea mine, spiked circle
@@ -519,6 +526,10 @@ def scene_gaza(dr, x, y, w, h):
     for sx, sy in [(x + 20, y + 12), (x + 70, y + 8), (x + 130, y + 16),
                    (x + 190, y + 10), (x + 230, y + 18)]:
         dr.ellipse([sx - 1, sy - 1, sx + 1, sy + 1], fill=(220, 220, 200))
+    # crescent moon: the one clear night mark (the block alone read as a
+    # plain grey slab); drawn before the building so its base tucks behind
+    dr.ellipse([x + 151, y + 5, x + 169, y + 23], fill=(240, 220, 160))
+    dr.ellipse([x + 156, y + 2, x + 172, y + 18], fill=SKY_NIGHT)
     # apartment block
     bx, by, bw, bh = x + 56, y + 22, 130, h - 44
     dr.rectangle([bx, by, bx + bw, by + bh], fill=(88, 82, 74))
@@ -609,7 +620,7 @@ def scene_refinery(dr, x, y, w, h):
     # flare stack with flame
     fx = x + w - 34
     dr.rectangle([fx, y + 8, fx + 6, y + h - 12], fill=(70, 68, 64))
-    dr.polygon([(fx - 4, y + 8), (fx + 3, y - 2), (fx + 10, y + 8)],
+    dr.polygon([(fx - 4, y + 8), (fx + 3, y + 0), (fx + 10, y + 8)],
                fill=(240, 140, 40))
     # smoke plume
     for sx, sr in [(x + 76, 8), (x + 92, 12), (x + 108, 9)]:
@@ -624,8 +635,10 @@ def scene_drone(dr, x, y, w, h):
     """Grid 7: drone silhouette + debris over Kuwait skyline."""
     dr.rectangle([x, y, x + w, y + h], fill=(58, 74, 110))
     dr.ellipse([x + w - 30, y + 6, x + w - 8, y + 28], fill=(240, 220, 140))
-    # skyline: Kuwait Towers
-    for tx, th in [(x + 10, 26), (x + 34, 34), (x + 58, 22)]:
+    # skyline: Kuwait Towers (domes kept inside the box: a dome top is
+    # y+24-th, so th must stay <= 24 or it pokes above the illustration
+    # into the hero source line above)
+    for tx, th in [(x + 10, 22), (x + 34, 24), (x + 58, 20)]:
         dr.rectangle([tx, y + h - 10 - th, tx + 12, y + h - 10], fill=(30, 34, 48))
         dr.ellipse([tx - 2, y + h - 10 - th - 8, tx + 14, y + h - 10 - th + 2],
                    fill=(30, 34, 48))
@@ -642,15 +655,26 @@ def scene_drone(dr, x, y, w, h):
 
 
 def scene_ecb(dr, x, y, w, h):
-    """Grid 8: ECB tower Frankfurt + euro mark."""
+    """Grid 8: ECB twin towers Frankfurt + euro mark. The single tower read
+    as a plain blue slab, and its 4th window row used to poke below the
+    illustration box; now two towers of different heights, 3 + 2 window
+    rows, all inside the 42px band and clear of the badge."""
     dr.rectangle([x, y, x + w, y + h], fill=(214, 204, 178))
-    # tower
-    tx = x + w // 2 - 16
-    dr.rectangle([tx, y + 8, tx + 32, y + h - 8], fill=(58, 74, 110))
-    for row in range(4):
-        wy = y + 14 + row * 9
-        dr.rectangle([tx + 4, wy, tx + 28, wy + 4], fill=(200, 210, 230))
-    dr.rectangle([tx - 6, y + h - 8, tx + 38, y + h - 4], fill=(40, 44, 58))
+    # main tower (left), 3 window rows inside it
+    tx = x + 55
+    dr.rectangle([tx, y + 8, tx + 26, y + h - 8], fill=(58, 74, 110))
+    for row in range(3):
+        wy = y + 13 + row * 8
+        dr.rectangle([tx + 4, wy, tx + 22, wy + 4], fill=(200, 210, 230))
+    dr.rectangle([tx - 6, y + h - 8, tx + 32, y + h - 4], fill=(40, 44, 58))
+    # second tower (right, shorter): the twin-tower silhouette is the
+    # Frankfurt HQ's unmistakable mark; top clear of the badge (ends y+17)
+    tx2 = x + 93
+    dr.rectangle([tx2, y + 18, tx2 + 24, y + h - 8], fill=(58, 74, 110))
+    for row in range(2):
+        wy = y + 22 + row * 7
+        dr.rectangle([tx2 + 4, wy, tx2 + 20, wy + 4], fill=(200, 210, 230))
+    dr.rectangle([tx2 - 4, y + h - 8, tx2 + 28, y + h - 4], fill=(40, 44, 58))
     # euro symbol on a gold disc
     dr.ellipse([x + 8, y + 8, x + 34, y + 34], fill=(200, 155, 60))
     f = F_serif(18)
@@ -662,13 +686,16 @@ def scene_migration(dr, x, y, w, h):
 
     The net figure 77,000 is NOT drawn here: it already appears in the
     headline and deck, and a third large copy stacked on top of the
-    DEPARTURES row and the number disc. The band holds only the two
-    clean rows; DEPARTURES ink ends ~y+21, the number disc starts y+22.
+    DEPARTURES row and the number disc. The two rows are 7pt, single
+    spaced, starting at x+6: at 8pt DEPARTURES ran 12px into the
+    CONFIRMED badge (badge starts x+83); at 7pt it ends x+80, 3px clear.
+    Rows at y+4 and y+15 leave 5px between them and clear the disc.
     """
     dr.rectangle([x, y, x + w, y + h], fill=(24, 28, 38))
-    f = F_sans(8)
-    dr.text((x + 8, y + 4), "ARRIVALS  738,000", font=f, fill=(120, 200, 160))
-    dr.text((x + 8, y + 14), "DEPARTURES  661,000", font=f, fill=(240, 160, 90))
+    f = F_sans(7)
+    dr.text((x + 6, y + 4), "ARRIVALS 738,000", font=f, fill=(120, 200, 160))
+    dr.text((x + 6, y + 15), "DEPARTURES 661,000", font=f,
+            fill=(240, 160, 90))
     dr.line([(x + 8, y + h - 8), (x + w - 8, y + h - 8)], fill=(90, 96, 110),
             width=1)
 
@@ -693,24 +720,31 @@ def scene_treaty(dr, x, y, w, h):
                    (x + 108, y + 31)]:
         dr.ellipse([sx - 1, sy - 1, sx + 1, sy + 1], fill=(250, 210, 90))
     f = F_sans(8)
-    # "10 YEARS" sits below the badge row, right of the flags
-    dr.text((x + 118, y + 19), "10", font=F_serif(13), fill=RED)
-    dr.text((x + 116, y + 32), "YEARS", font=f, fill=INK)
+    # "10 YEARS" sits below the badge row, right of the flags; the old
+    # 13pt "10" at y+19 with YEARS at y+32 ran YEARS to the box bottom
+    # edge (and the "10" nearly touched the badge). Now 11pt, shifted
+    # left and up: "10" ends y+29, YEARS y+30-38, 4px clear of the bottom.
+    dr.text((x + 116, y + 18), "10", font=F_serif(11), fill=RED)
+    dr.text((x + 114, y + 30), "YEARS", font=f, fill=INK)
 
 
 def scene_court(dr, x, y, w, h):
-    """Grid 11: Paris courthouse columns + gavel."""
+    """Grid 11: Paris courthouse + a large clear gavel. The old gavel was
+    a small brown smudge overlapping the 4th column; now the courthouse
+    is narrowed to the left two-thirds and a big gavel stands in the
+    clear right third, below the badge (ends y+17) and inside the box."""
     dr.rectangle([x, y, x + w, y + h], fill=(214, 204, 178))
-    # pediment + columns
-    dr.polygon([(x + 10, y + 16), (x + w // 2, y + 4), (x + w - 10, y + 16)],
+    # pediment + columns (left two-thirds only)
+    dr.polygon([(x + 8, y + 16), (x + 50, y + 4), (x + 92, y + 16)],
                fill=(140, 130, 110))
-    for cx in (x + 20, x + 52, x + 84, x + 116):
+    for cx in (x + 14, x + 34, x + 54, x + 74):
         dr.rectangle([cx, y + 18, cx + 8, y + h - 10], fill=(246, 241, 227))
-    dr.rectangle([x + 10, y + h - 10, x + w - 10, y + h - 6], fill=(140, 130, 110))
-    # gavel
-    gx, gy = x + w - 34, y + h - 22
-    dr.rectangle([gx, gy, gx + 22, gy + 7], fill=(90, 60, 30))
-    dr.line([(gx + 11, gy + 7), (gx + 20, gy + 16)], fill=(90, 60, 30), width=3)
+    dr.rectangle([x + 8, y + h - 10, x + 92, y + h - 6], fill=(140, 130, 110))
+    # gavel, large and clear of columns and badge
+    dr.rectangle([x + 102, y + 18, x + 130, y + 27], fill=(90, 60, 30))
+    dr.rectangle([x + 113, y + 18, x + 117, y + 27], fill=(140, 100, 60))
+    dr.line([(x + 116, y + 27), (x + 130, y + 40)], fill=(90, 60, 30),
+            width=4)
 
 
 def scene_ballot(dr, x, y, w, h):
@@ -721,8 +755,9 @@ def scene_ballot(dr, x, y, w, h):
     dr.rectangle([bx, by, bx + 52, by + h - 22], fill=(58, 74, 110))
     dr.rectangle([bx - 4, by - 6, bx + 56, by], fill=(40, 52, 82))
     dr.rectangle([bx + 20, by - 6, bx + 32, by - 2], fill=(246, 241, 227))
-    # ballot slip going in
-    dr.polygon([(bx + 22, by - 22), (bx + 34, by - 22), (bx + 30, by - 6),
+    # ballot slip going in (top kept at the box edge, was y-6: it used to
+    # cross the rule above the card)
+    dr.polygon([(bx + 22, by - 16), (bx + 34, by - 16), (bx + 30, by - 6),
                 (bx + 26, by - 6)], fill=(255, 255, 250))
     # calendar
     cx, cy = x + w - 56, y + 8
@@ -797,13 +832,13 @@ def section_masthead(dr, y):
                   "refinery hit \u00b7 Gaza strikes kill Hamas minister", f_sub, RED)
     y += f_sub.size + 6
     draw_rule(dr, MARGIN, PAGE_W - MARGIN, y, fill=RULE, width=1)
-    return y + 5
+    return y + 3
 
 
 def section_numbers(dr, y):
     f_lab = F_sans(10)
     dr.text((MARGIN, y), "THE DAY IN NUMBERS", font=f_lab, fill=RED)
-    y += 12
+    y += 10
     col_w = CONTENT_W // 6
     f_num = F_serif(18)
     f_cap = F_sans(8)
@@ -819,7 +854,7 @@ def section_numbers(dr, y):
         dr.text((cx, y + 22), lines[0], font=f_cap, fill=GREY)
         if i:
             draw_vrule(dr, cx - 6, y + 2, y + 38, fill=RULE, width=1)
-    return y + 42
+    return y + 40
 
 
 def section_timeline(dr, y):
@@ -847,7 +882,27 @@ def section_regions(dr, y):
                              fill=CHIP_COLOURS[name])
         dr.text((x + 7, y + 5), label, font=f, fill=(255, 255, 255))
         x += w + gap
-    return y + 26
+    return y + 24
+
+
+def section_legend(dr, y):
+    """One-line badge legend under the region chips, so the reader knows
+    what CONFIRMED / CLAIM mean before reaching the cards (the full
+    HOW SURE box stays at the bottom). The string has no descenders, so
+    a 10px slot leaves 2px of air under the ink."""
+    f = F_sans(8)
+    head = "BADGES: "
+    rest = ("OFFICIAL = on the record \u00b7 CONFIRMED = 2+ wires agree "
+            "\u00b7 REPORTED = one outlet \u00b7 CLAIM = one side\u2019s "
+            "account, unverified \u2014 see HOW SURE below")
+    total = text_w(f, head) + text_w(f, rest)
+    if total > CONTENT_W:
+        raise SystemExit("badge legend overflows: %.0f > %d"
+                         % (total, CONTENT_W))
+    x0 = (PAGE_W - total) // 2
+    dr.text((x0, y), head, font=f, fill=RED)
+    dr.text((x0 + text_w(f, head), y), rest, font=f, fill=INK)
+    return y + 10
 
 
 def draw_hero(dr, hero, x, y, w, h):
@@ -886,7 +941,10 @@ def draw_hero(dr, hero, x, y, w, h):
     ty += 3
     f_src = F_sans(9)
     dr.text((x, ty), hero["source"], font=f_src, fill=GREY)
-    return ty + 10
+    # the 9pt source's ink runs 14px tall (ty to ty+13), not 10: the old
+    # +10 understated it, so the source touched the grid illustration
+    # directly below (0px gap). +16 leaves 5px of air under the ink.
+    return ty + 16
 
 
 def section_heroes(dr, y):
@@ -898,8 +956,11 @@ def section_heroes(dr, y):
     h = max(bottoms) - y
     for i in range(1, 3):
         x = MARGIN + i * (w + gap) - gap // 2
-        draw_vrule(dr, x, y + 4, y + h - 4, fill=RULE, width=1)
-    return y + h + 4
+        # rules end above the source line (y+h-18): the old y+h-4 ran
+        # down into the source strip, 6px from the text, reading as part
+        # of it; the rules separate the decks, not the sources
+        draw_vrule(dr, x, y + 4, y + h - 18, fill=RULE, width=1)
+    return y + h + 2
 
 
 def draw_grid_card(dr, card, x, y, w, h):
@@ -958,7 +1019,7 @@ def section_grid(dr, y):
         y += h
         if row == 0:
             draw_rule(dr, MARGIN, PAGE_W - MARGIN, y, fill=RULE, width=1)
-            y += 5
+            y += 3
     return y + 2
 
 
@@ -1045,9 +1106,13 @@ def section_map(dr, y, coast):
                and y - 2 <= py <= y + map_h + 2]
         if len(pts) >= 2:
             dr.line(pts, fill=(120, 110, 92), width=1)
-    # pins: true point + repelled numbered disc + leader line
+    # pins: true point + repelled numbered disc + leader line. Radius 9
+    # (min centre distance 21, 7px of air between 14px discs): at the old
+    # radius 7 the discs sat 17px apart, a 3px gap that read as touching
+    # on a phone, and the numbers merged in the Europe / Middle East
+    # cluster (pins 2, 3, 6, 7, 8, 10, 11) and the US cluster (1, 4, 5).
     true_pts = [project(lon, lat, box) for _, lat, lon in PINS]
-    placed = repel(true_pts, box)
+    placed = repel(true_pts, box, radius=9)
     f_num = F_sans(8)
     for (n, _lat, _lon), (tx, ty), (px, py) in zip(PINS, true_pts, placed):
         if math.hypot(px - tx, py - ty) > 2:
@@ -1058,8 +1123,15 @@ def section_map(dr, y, coast):
         label = str(n)
         dr.text((px - text_w(f_num, label) / 2, py - 5), label, font=f_num,
                 fill=(255, 255, 255))
-    dr.text((MARGIN + 4, y + map_h - 12), "WHERE IT HAPPENED \u2014 PINS 1\u201313",
-            font=F_sans(8), fill=GREY)
+    # label: solid map-coloured patch behind the text, so the South
+    # America coastline no longer strikes through the letters (it used
+    # to be drawn straight over the coast strokes)
+    lab = "WHERE IT HAPPENED \u2014 PINS 1\u201313"
+    f_lab = F_sans(8)
+    lab_w = int(text_w(f_lab, lab))
+    dr.rectangle([MARGIN + 2, y + map_h - 15, MARGIN + 4 + lab_w + 6,
+                  y + map_h - 1], fill=PAPER_DARK)
+    dr.text((MARGIN + 4, y + map_h - 12), lab, font=f_lab, fill=GREY)
     # HOW SURE box, right of the map
     hx = MARGIN + map_w + 12
     hw = PAGE_W - MARGIN - hx
@@ -1080,7 +1152,7 @@ def section_map(dr, y, coast):
         ly += 13
     dr.text((hx + 8, y + map_h - 14), "Badges on every card 1\u201313.",
             font=f_b, fill=GREY)
-    return y + map_h + 4
+    return y + map_h + 2
 
 
 def section_datecheck(dr, y):
@@ -1107,7 +1179,7 @@ def section_datecheck(dr, y):
         raise SystemExit("DATE CHECK line 2 overflow")
     dr.text((MARGIN + 8 + lab_w, y + 4), cur, font=f_txt, fill=INK)
     dr.text((MARGIN + 8, y + 14), line2, font=f_txt, fill=INK)
-    return y + 33
+    return y + 31
 
 
 def section_footer(dr, y):
@@ -1132,6 +1204,8 @@ def main():
     print("timeline ->", y)
     y = section_regions(dr, y)
     print("regions ->", y)
+    y = section_legend(dr, y)
+    print("legend ->", y)
     y = section_heroes(dr, y)
     print("heroes ->", y)
     y = section_grid(dr, y)
