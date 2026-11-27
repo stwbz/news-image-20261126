@@ -117,6 +117,29 @@ def draw_centered(draw, cx, y, text, font, fill):
     return y + font.size
 
 
+def tracked_w(font, text, tracking):
+    """Width of text drawn with `tracking` extra px between characters."""
+    if len(text) <= 1:
+        return text_w(font, text)
+    return sum(text_w(font, ch) for ch in text) + tracking * (len(text) - 1)
+
+
+def draw_tracked(draw, cx, y, text, font, fill, tracking):
+    """Draw text centred on cx with `tracking` px between characters.
+
+    Playfair's side bearings are so tight at display sizes that its
+    letters read as one merged blob; a couple of px of tracking opens
+    them up. Char-by-char drawing also drops kerning, which is fine
+    here: the point is air between letters, not pair-perfect joins.
+    """
+    total = tracked_w(font, text, tracking)
+    x = cx - total / 2
+    for ch in text:
+        draw.text((x, y), ch, font=font, fill=fill)
+        x += text_w(font, ch) + tracking
+    return y + font.size
+
+
 def draw_rule(draw, x0, x1, y, fill=RULE, width=1):
     draw.line([(x0, y), (x1, y)], fill=fill, width=width)
 
@@ -196,7 +219,7 @@ GRID = [
         "headline": "Projectile hits Jazan refinery, 1 killed",
         "deck": ("A projectile struck Aramco's Jazan refinery, killing a Nepalese "
                  "worker and halting operations."),
-        "source": "SAUDI ENERGY MINISTRY VIA REUTERS",
+        "source": "SAUDI ENERGY MINISTRY",
     },
     {
         "n": 7, "region": "MIDDLE EAST", "place": "KUWAIT",
@@ -247,12 +270,12 @@ GRID = [
         "source": "REUTERS, AP",
     },
     {
-        "n": 13, "region": "AFRICA", "place": "ITURI, DR CONGO",
+        "n": 13, "region": "AFRICA", "place": "ITURI",
         "badge": "CONFIRMED",
         "headline": "Ebola cases pass 12,000 in DR Congo",
         "deck": ("Confirmed cases reached 12,021, with 5,904 deaths \u2014 the deadliest "
                  "outbreak on record."),
-        "source": "DRC HEALTH MINISTRY VIA REUTERS",
+        "source": "DRC HEALTH MINISTRY",
     },
 ]
 
@@ -326,16 +349,16 @@ LIST_ITEMS = [
 ]
 
 NUMBERS = [
-    ("650,000+", "without power in the nor'easter"),
+    ("650,000+", "power out in the nor'easter"),
     ("$96.57", "Brent, highest since 6 Nov"),
     ("12,021", "Ebola cases in DR Congo"),
-    ("77,000", "UK net migration, lowest since 1997"),
-    ("4.3%", "US Q3 growth, revised from 3.4%"),
-    ("100 yrs", "Macy's parade postponed, first time in a century"),
+    ("77,000", "UK net migration, 1997 low"),
+    ("4.3%", "US Q3 growth, up from 3.4%"),
+    ("100 yrs", "Macy's parade postponed"),
 ]
 
-TIMELINE = ("00:52 Macy's parade postponed \u00b7 01:40 FedEx overruns runway "
-            "\u00b7 07:45 Bangkok refinery blast \u00b7 11:55 IRGC: tankers hit mines "
+TIMELINE = ("00:52 Macy's parade delayed \u00b7 01:40 FedEx runway overrun "
+            "\u00b7 07:45 Bangkok blast \u00b7 11:55 IRGC: tankers hit "
             "\u00b7 17:13 Guinea-Bissau vote to 2028 \u00b7 19:21 Jazan refinery hit")
 
 REGIONS = [
@@ -747,18 +770,21 @@ def section_masthead(dr, y):
     dr.text((PAGE_W - MARGIN - text_w(f, right), 7), right, font=f,
             fill=(255, 255, 255))
     y = 24
-    # date masthead, fitted to the content width
-    f_date, _ = fit_size("PlayfairDisplay.ttf", "Thursday 26 November 2026",
-                         CONTENT_W, 48)
-    draw_centered(dr, PAGE_W // 2, y + 2, "Thursday 26 November 2026",
-                  f_date, INK)
-    # +12 clears the Playfair 'y' descender before the meta line below
-    y += 2 + f_date.size + 12
-    # meta line
+    # date masthead: 44pt Playfair with 2px tracking so the letters read
+    # as separate letters instead of one merged blob. The gap to the meta
+    # line is measured from the real font metrics (ascent + descent + 6):
+    # the old "+12" constant did not cover Playfair's descender, so the
+    # 'y' of "Thursday" used to overlap the meta line.
+    f_date = F_serif(44)
+    date_text = "Thursday 26 November 2026"
+    draw_tracked(dr, PAGE_W // 2, y + 2, date_text, f_date, INK, 2)
+    asc, desc = f_date.getmetrics()
+    y = y + 2 + asc + desc + 6
+    # meta line (caps only: no descenders, so a 12px pitch is airy enough)
     f_meta = F_sans(10)
     meta = "45 STORIES \u00b7 10 REGIONS \u00b7 EVERY ONE DATED THURSDAY 26 NOVEMBER 2026"
     draw_centered(dr, PAGE_W // 2, y, meta, f_meta, GREY)
-    y += 14
+    y += 12
     draw_rule(dr, MARGIN, PAGE_W - MARGIN, y, fill=INK, width=2)
     y += 6
     # subhead: the three biggest stories, italic red serif, one line
@@ -777,27 +803,32 @@ def section_masthead(dr, y):
 def section_numbers(dr, y):
     f_lab = F_sans(10)
     dr.text((MARGIN, y), "THE DAY IN NUMBERS", font=f_lab, fill=RED)
-    y += 14
+    y += 12
     col_w = CONTENT_W // 6
     f_num = F_serif(18)
     f_cap = F_sans(8)
     for i, (num, cap) in enumerate(NUMBERS):
         cx = MARGIN + i * col_w
         dr.text((cx, y), num, font=f_num, fill=INK)
+        # every caption MUST fit one line: a wrapped second line used to
+        # collide with the UTC timeline strip directly below this section
         lines = wrap_lines(f_cap, cap, col_w - 10)
-        ly = y + 22
-        for line in lines[:2]:
-            dr.text((cx, ly), line, font=f_cap, fill=GREY)
-            ly += 10
+        if len(lines) != 1:
+            raise SystemExit("numbers caption wraps to %d lines: %r"
+                             % (len(lines), cap))
+        dr.text((cx, y + 22), lines[0], font=f_cap, fill=GREY)
         if i:
             draw_vrule(dr, cx - 6, y + 2, y + 38, fill=RULE, width=1)
     return y + 42
 
 
 def section_timeline(dr, y):
-    f, _ = fit_size("Inter.ttf", "UTC  " + TIMELINE, CONTENT_W, 9)
+    # one line at a full 9pt: the old string only fit by shrinking to 8pt
+    f = F_sans(9)
+    if text_w(f, "UTC  " + TIMELINE) > CONTENT_W:
+        raise SystemExit("timeline overflows at 9pt")
     draw_centered(dr, PAGE_W // 2, y, "UTC  " + TIMELINE, f, NAVY_SOFT)
-    return y + f.size + 5
+    return y + f.size + 3
 
 
 def section_regions(dr, y):
@@ -821,7 +852,7 @@ def section_regions(dr, y):
 
 def draw_hero(dr, hero, x, y, w, h):
     # illustration band on top; text lives strictly below it
-    ill_h = 80
+    ill_h = 70
     HERO_SCENES[hero["n"]](dr, x, y, w, ill_h)
     # story number disc, bottom-left of the illustration
     dr.ellipse([x + 6, y + ill_h - 24, x + 28, y + ill_h - 2], fill=RED)
@@ -832,16 +863,20 @@ def draw_hero(dr, hero, x, y, w, h):
     # status badge, top-right of the illustration
     draw_badge(dr, x + w - 66, y + 6, hero["badge"])
     ty = y + ill_h + 6
-    f_kick = F_sans(8)
+    # kicker at a full 10pt so the caps read as words, not spaced letters
+    f_kick = F_sans(10)
     dr.text((x, ty), "%d \u00b7 %s \u00b7 %s" % (hero["n"], hero["region"],
                                                 hero["place"]), font=f_kick,
             fill=RED)
-    ty += 12
+    ty += 13
+    # headline: 15pt Playfair has a 21px line box, so a 22px pitch keeps
+    # line-1 descenders clear of line-2 ascenders; no stroke_width, which
+    # used to fatten the strokes until the letters merged
     f_head = F_serif(15)
     lines = wrap_lines(f_head, hero["headline"], w)
     for line in lines[:3]:
-        dr.text((x, ty), line, font=f_head, fill=INK, stroke_width=1)
-        ty += 18
+        dr.text((x, ty), line, font=f_head, fill=INK)
+        ty += 22
     ty += 2
     f_body = F_sans(8)
     lines = wrap_lines(f_body, hero["body"], w)
@@ -849,8 +884,8 @@ def draw_hero(dr, hero, x, y, w, h):
         dr.text((x, ty), line, font=f_body, fill=INK)
         ty += 11
     ty += 3
-    f_src = F_sans(8)
-    dr.text((x, ty), hero["source"], font=f_src, fill=GREY)
+    f_src = F_sans(9)
+    dr.text((x, ty), hero["source"], font=f_src, fill=GREY, stroke_width=1)
     return ty + 10
 
 
@@ -877,21 +912,24 @@ def draw_grid_card(dr, card, x, y, w, h):
     dr.text((x + 13 - text_w(f_num, n) / 2, y + ill_h - 18), n, font=f_num,
             fill=(255, 255, 255))
     draw_badge(dr, x + w - 64, y + 4, card["badge"])
-    ty = y + ill_h + 4
-    f_kick = F_sans(8)
-    dr.text((x, ty), "%d \u00b7 %s \u00b7 %s" % (card["n"], card["region"],
-                                                card["place"]), font=f_kick,
-            fill=RED)
-    ty += 11
+    ty = y + ill_h + 2
+    # kicker at a full 10pt; grid columns are only 147px wide, so the
+    # kicker carries number + place only (region would not fit at 10pt)
+    f_kick = F_sans(10)
+    dr.text((x, ty), "%d \u00b7 %s" % (card["n"], card["place"]),
+            font=f_kick, fill=RED)
+    ty += 10
+    # headline: 12pt Playfair has a 17px line box, so a 17px pitch ends
+    # the box overlap that used to jam line-1 descenders into line-2
+    # ascenders (was 14px); no stroke_width, which fattened the strokes
     f_head = F_serif(12)
     lines = wrap_lines(f_head, card["headline"], w)
     if len(lines) > 2:
         raise SystemExit("card %d headline wraps to %d lines: %s"
                          % (card["n"], len(lines), card["headline"]))
     for line in lines[:2]:
-        dr.text((x, ty), line, font=f_head, fill=INK, stroke_width=1)
-        ty += 14
-    ty += 1
+        dr.text((x, ty), line, font=f_head, fill=INK)
+        ty += 17
     f_deck = F_sans(8)
     lines = wrap_lines(f_deck, card["deck"], w)
     if len(lines) > 3:
@@ -900,8 +938,10 @@ def draw_grid_card(dr, card, x, y, w, h):
     for line in lines[:3]:
         dr.text((x, ty), line, font=f_deck, fill=INK)
         ty += 10
-    f_src = F_sans(7)
-    dr.text((x, y + h - 9), card["source"], font=f_src, fill=GREY)
+    # source at a full 9pt (was 7pt: too small to read as words)
+    f_src = F_sans(9)
+    dr.text((x, y + h - 9), card["source"], font=f_src, fill=GREY,
+            stroke_width=1)
 
 
 def section_grid(dr, y):
@@ -948,7 +988,7 @@ def section_list(dr, y):
                 > col_w - (nx - x)):
             raise SystemExit("list %d overflows one line: %s \u2014 %s"
                              % (14 + idx, head, clause))
-        dr.text((nx, ry), head, font=f_head, fill=INK, stroke_width=1)
+        dr.text((nx, ry), head, font=f_head, fill=INK)
         hx = nx + text_w(f_head, head)
         dr.text((hx, ry), " \u2014 " + clause, font=f_body, fill=(60, 56, 48))
     return top + rows * row_h + 2
